@@ -34,17 +34,21 @@ public class JpaAccountRepository implements AccountRepository {
     @Override
     public void save(Account account) {
         AccountEntity entity = em.find(AccountEntity.class, account.id().value());
-        if (entity == null) {
+        boolean isNew = entity == null;
+        if (isNew) {
             entity = new AccountEntity();
             entity.id = account.id().value();
             entity.ownerId = account.owner().value();
             entity.currency = account.currency().name();
             entity.createdAt = clock.instant();
-            em.persist(entity);
         }
         entity.balance = account.balance().amount();
         entity.dailyLimit = account.dailyTransferLimit().amount();
         entity.status = account.status().name();
+        if (isNew) {
+            // Hibernate toma el estado de la entidad al hacer persist: se asignan todos los campos antes.
+            em.persist(entity);
+        }
     }
 
     static Account toDomain(AccountEntity e) {
